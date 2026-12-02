@@ -4,7 +4,7 @@ Tags: dark mode, images, featured image, prefers-color-scheme, picture
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.3.1
+Stable tag: 0.3.2
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -62,6 +62,11 @@ The regular images are shown as before. The block attribute stays in the content
 3. Settings under Settings > Media: base color scheme and optional selectors for a theme switch.
 
 == Changelog ==
+
+= 0.3.2 =
+* The radio buttons of "Regular images are made for" stay round on phones.
+* Coverage: "1 of 1 Image block has a second image" uses the singular where it applies.
+* Coverage shares are written as "50%" without a space, also while they count up.
 
 = 0.3.1 =
 * Settings > Media: in "Preview as" the screen that is not shown keeps its contrast; it is only slightly smaller and less colourful instead of greyed out.

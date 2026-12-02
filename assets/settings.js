@@ -94,7 +94,9 @@
 		}
 		var ends = Array.prototype.map.call( rings, function ( ring ) {
 			var label = ring.querySelector( 'span' );
-			return [ ring, parseFloat( ring.style.getPropertyValue( '--ldmi-share' ) ) || 0, label, /%/.test( label ? label.textContent : '' ) ];
+			var text = label ? label.textContent : '';
+			// Keep the format written by the server (for example 50%), only the number counts up.
+			return [ ring, parseFloat( ring.style.getPropertyValue( '--ldmi-share' ) ) || 0, label, /\d/.test( text ) && /%/.test( text ), text ];
 		} );
 		var t0 = window.performance.now();
 		function step( now ) {
@@ -103,7 +105,7 @@
 			ends.forEach( function ( x ) {
 				x[ 0 ].style.setProperty( '--ldmi-share', ( x[ 1 ] * e ).toFixed( 1 ) + '%' );
 				if ( x[ 3 ] ) {
-					x[ 2 ].textContent = Math.round( x[ 1 ] * e ) + ' %';
+					x[ 2 ].textContent = x[ 4 ].replace( /\d+/, String( Math.round( x[ 1 ] * e ) ) );
 				}
 			} );
 			if ( p < 1 ) {

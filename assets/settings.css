@@ -136,6 +136,7 @@
 }
 
 .ldmi-base-option input[type="radio"] {
+	flex: none;
 	margin: 0;
 }
 

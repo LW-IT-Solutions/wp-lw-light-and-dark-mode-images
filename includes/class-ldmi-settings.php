@@ -243,7 +243,7 @@ class LDMI_Settings {
 			'<div class="ldmi-cover-item%1$s"><span class="ldmi-cover-ring" style="%2$s" aria-hidden="true"><span>%3$s</span></span><span class="ldmi-cover-text"><strong>%4$s</strong> %5$s</span></div>',
 			$total && $part === $total ? ' is-complete' : '',
 			esc_attr( '--ldmi-share:' . $pct . '%' ),
-			esc_html( $total ? $pct . ' %' : '–' ),
+			esc_html( $total ? number_format_i18n( $pct ) . '%' : '–' ),
 			/* translators: 1: images with a second image, 2: all images. */
 			esc_html( sprintf( __( '%1$d of %2$d', 'light-dark-mode-images' ), $part, $total ) ),
 			esc_html( $label )
@@ -304,8 +304,8 @@ class LDMI_Settings {
 			echo '<p class="ldmi-cover-none">' . esc_html__( 'No published post or page has a featured image or an Image block yet.', 'light-dark-mode-images' ) . '</p>';
 		} else {
 			echo '<div class="ldmi-cover-grid">';
-			self::cover_item( $inv['featured_alt'], $inv['featured'], __( 'featured images have a second image', 'light-dark-mode-images' ) );
-			self::cover_item( $inv['blocks_alt'], $inv['blocks'], __( 'Image blocks have a second image', 'light-dark-mode-images' ) );
+			self::cover_item( $inv['featured_alt'], $inv['featured'], _n( 'featured image has a second image', 'featured images have a second image', $inv['featured'], 'light-dark-mode-images' ) );
+			self::cover_item( $inv['blocks_alt'], $inv['blocks'], _n( 'Image block has a second image', 'Image blocks have a second image', $inv['blocks'], 'light-dark-mode-images' ) );
 			echo '</div>';
 			/* translators: %d: number of posts. */
 			echo '<p class="ldmi-cover-note">' . esc_html( sprintf( _n( 'Counted in the latest %d published post or page.', 'Counted in the latest %d published posts and pages.', $inv['posts'], 'light-dark-mode-images' ), $inv['posts'] ) ) . '</p>';
