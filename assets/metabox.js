@@ -1,5 +1,5 @@
 /**
- * Light and Dark Mode Images: media frame for the classic editor meta box, and the regular and the second
+ * LW Light and Dark Mode Images: media frame for the classic editor meta box, and the regular and the second
  * featured image side by side with an aspect ratio check. Sizes come from the page; nothing is requested.
  */
 ( function ( $ ) {

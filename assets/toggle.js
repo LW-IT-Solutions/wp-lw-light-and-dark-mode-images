@@ -1,5 +1,5 @@
 /**
- * Light and Dark Mode Images: follow a theme's own light/dark switch.
+ * LW Light and Dark Mode Images: follow a theme's own light/dark switch.
  *
  * Without a switch the browser picks the <source> through its media query.
  * When the visitor has chosen a mode on the page, the theme marks it with a
@@ -49,13 +49,16 @@
 
 	apply();
 	if ( window.MutationObserver ) {
+		// Any attribute of <html> and <body>: theme switches use many names
+		// (class, data-theme, data-bs-theme, data-color-mode …).
 		var observer = new MutationObserver( schedule );
-		var options = { attributes: true, attributeFilter: [ 'class', 'data-theme', 'data-color-scheme', 'data-mode' ] };
-		observer.observe( document.documentElement, options );
+		observer.observe( document.documentElement, { attributes: true } );
 		if ( document.body ) {
-			observer.observe( document.body, options );
+			observer.observe( document.body, { attributes: true } );
 		}
-		// Content loaded later (infinite scroll, page transitions).
-		observer.observe( document.body || document.documentElement, { childList: true, subtree: true } );
+		// Content loaded later (infinite scroll, page transitions). A second
+		// observer, because observing the same node again replaces its options.
+		var content = new MutationObserver( schedule );
+		content.observe( document.body || document.documentElement, { childList: true, subtree: true } );
 	}
 }() );

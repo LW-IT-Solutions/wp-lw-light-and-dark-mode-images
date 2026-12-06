@@ -46,25 +46,25 @@ class LDMI_Editor {
 	private static function labels() {
 		$dark = 'dark' === LDMI_Settings::alt_scheme();
 		return array(
-			'blockTitle'    => $dark ? __( 'Image for dark mode', 'light-dark-mode-images' ) : __( 'Image for light mode', 'light-dark-mode-images' ),
-			'featuredTitle' => $dark ? __( 'Featured image for dark mode', 'light-dark-mode-images' ) : __( 'Featured image for light mode', 'light-dark-mode-images' ),
-			'help'          => $dark ? __( 'Shown instead of the regular image to visitors in dark mode. Use the same aspect ratio as the regular image.', 'light-dark-mode-images' ) : __( 'Shown instead of the regular image to visitors in light mode. Use the same aspect ratio as the regular image.', 'light-dark-mode-images' ),
-			'choose'        => __( 'Choose image', 'light-dark-mode-images' ),
-			'replace'       => __( 'Replace image', 'light-dark-mode-images' ),
-			'remove'        => __( 'Remove', 'light-dark-mode-images' ),
-			'noPermission'  => __( 'You need permission to upload files to choose an image.', 'light-dark-mode-images' ),
-			'baseLabel'     => $dark ? __( 'Light mode', 'light-dark-mode-images' ) : __( 'Dark mode', 'light-dark-mode-images' ),
-			'altLabel'      => $dark ? __( 'Dark mode', 'light-dark-mode-images' ) : __( 'Light mode', 'light-dark-mode-images' ),
+			'blockTitle'    => $dark ? __( 'Image for dark mode', 'lw-light-and-dark-mode-images' ) : __( 'Image for light mode', 'lw-light-and-dark-mode-images' ),
+			'featuredTitle' => $dark ? __( 'Featured image for dark mode', 'lw-light-and-dark-mode-images' ) : __( 'Featured image for light mode', 'lw-light-and-dark-mode-images' ),
+			'help'          => $dark ? __( 'Shown instead of the regular image to visitors in dark mode. Use the same aspect ratio as the regular image.', 'lw-light-and-dark-mode-images' ) : __( 'Shown instead of the regular image to visitors in light mode. Use the same aspect ratio as the regular image.', 'lw-light-and-dark-mode-images' ),
+			'choose'        => __( 'Choose image', 'lw-light-and-dark-mode-images' ),
+			'replace'       => __( 'Replace image', 'lw-light-and-dark-mode-images' ),
+			'remove'        => __( 'Remove', 'lw-light-and-dark-mode-images' ),
+			'noPermission'  => __( 'You need permission to upload files to choose an image.', 'lw-light-and-dark-mode-images' ),
+			'baseLabel'     => $dark ? __( 'Light mode', 'lw-light-and-dark-mode-images' ) : __( 'Dark mode', 'lw-light-and-dark-mode-images' ),
+			'altLabel'      => $dark ? __( 'Dark mode', 'lw-light-and-dark-mode-images' ) : __( 'Light mode', 'lw-light-and-dark-mode-images' ),
 			'baseScheme'    => $dark ? 'light' : 'dark',
-			'regularImage'  => __( 'Regular image', 'light-dark-mode-images' ),
-			'secondImage'   => __( 'Second image', 'light-dark-mode-images' ),
-			'noRegular'     => __( 'No regular image yet', 'light-dark-mode-images' ),
+			'regularImage'  => __( 'Regular image', 'lw-light-and-dark-mode-images' ),
+			'secondImage'   => __( 'Second image', 'lw-light-and-dark-mode-images' ),
+			'noRegular'     => __( 'No regular image yet', 'lw-light-and-dark-mode-images' ),
 			/* translators: 1: size of the regular image, 2: size of the second image, both like "1200 × 675". */
-			'ratioWarning'  => __( 'The two images have different aspect ratios (%1$s and %2$s). The second image may look stretched or shift the layout; use the same proportions.', 'light-dark-mode-images' ),
-			'ratioOk'       => __( 'Same aspect ratio as the regular image.', 'light-dark-mode-images' ),
-			'wipeLabel'     => __( 'Compare: move the slider to wipe between the two images', 'light-dark-mode-images' ),
+			'ratioWarning'  => __( 'The two images have different aspect ratios (%1$s and %2$s). The second image may look stretched or shift the layout; use the same proportions.', 'lw-light-and-dark-mode-images' ),
+			'ratioOk'       => __( 'Same aspect ratio as the regular image.', 'lw-light-and-dark-mode-images' ),
+			'wipeLabel'     => __( 'Compare: move the slider to wipe between the two images', 'lw-light-and-dark-mode-images' ),
 			/* translators: %d: share of the second image in per cent. */
-			'wipeValue'     => __( '%d %% second image', 'light-dark-mode-images' ),
+			'wipeValue'     => __( '%d %% second image', 'lw-light-and-dark-mode-images' ),
 		);
 	}
 

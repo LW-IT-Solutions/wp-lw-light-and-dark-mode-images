@@ -1,5 +1,5 @@
 /**
- * Light and Dark Mode Images: block editor integration.
+ * LW Light and Dark Mode Images: block editor integration.
  *
  * Adds a panel to the Image block for the second image and a document panel
  * for the second featured image. Plain wp.* globals, no build step.

@@ -1,10 +1,10 @@
-=== Light and Dark Mode Images ===
+=== LW Light and Dark Mode Images ===
 Contributors: lwitsolutions
 Tags: dark mode, images, featured image, prefers-color-scheme, picture
 Requires at least: 6.5
-Tested up to: 7.2
+Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.3.2
+Stable tag: 0.4.0
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -12,24 +12,26 @@ Give the featured image and Image blocks a second version for the other color sc
 
 == Description ==
 
-A diagram drawn on white glares on a dark site, and a dark screenshot disappears on a light one. Light and Dark Mode
-Images lets authors add a second version of an image for the other color scheme. The browser picks the version that
-matches the visitor's light or dark mode, without JavaScript and without loading both images.
+A diagram drawn on white glares on a dark site, and a dark screenshot disappears on a light one. LW Light and Dark
+Mode Images lets authors add a second version of an image for the other color scheme. The browser picks the version
+that matches the visitor's light or dark mode through a media query, without JavaScript. When the page loads, the
+browser requests only the image that matches the visitor's color scheme.
 
 * **Featured image:** a panel "Featured image for dark mode" in the post sidebar (a meta box in the classic editor).
 * **Image block:** a panel "Image for dark mode" in the block settings.
 * **Output:** a standard `<picture>` element with a `<source media="(prefers-color-scheme: dark)">` and the regular `<img>` as fallback, including `srcset`, `sizes`, `width` and `height` of the second image.
 * **Either direction:** if the site is dark by default, switch the setting and add light versions instead.
-* **Theme switches:** if the theme has its own light/dark toggle, enter the CSS selectors it sets (for example `html.dark` and `html.light`). A small script then follows the visitor's choice, also for images added to the page later. It is loaded only on pages that are output with at least one image that has a second version; without selectors no script is loaded.
+* **Theme switches:** if the theme has its own light/dark toggle, enter the CSS selectors it sets on the `<html>` or `<body>` element (for example `html.dark` and `html.light`). A small script then follows the visitor's choice, also for images added to the page later. It is loaded only on pages that are output with at least one image that has a second version; without selectors no script is loaded.
 
-Posts without a second image are output exactly as before.
+Posts without a second image are output unchanged.
 
 = Scope and limits =
 
 * Featured images printed through `the_post_thumbnail()` or the Post Featured Image block, and Image blocks (`core/image`). Gallery, Cover and Media & Text blocks, background images and images in classic content are not changed.
 * The second image should have the same aspect ratio as the regular one; the `<img>` keeps its own width and height attributes.
 * The Image block lightbox (Expand on click) enlarges the regular image.
-* Caches and CDNs keep working: both versions are in the same HTML, the browser decides.
+* Both versions are in the same HTML, so page caches need no special handling.
+* If the visitor uses the theme's own light/dark toggle after the page has loaded, the browser loads the other image at that moment.
 
 = Privacy =
 
@@ -37,23 +39,31 @@ No external requests, telemetry, cookies or visitor tracking. The plugin stores 
 
 == Installation ==
 
-1. Upload the light-dark-mode-images folder to wp-content/plugins, or install the ZIP, and activate it.
+1. Upload the lw-light-and-dark-mode-images folder to wp-content/plugins, or install the ZIP, and activate it.
 2. Optional: under Settings > Media, choose whether your regular images are made for light or dark mode and enter the selectors of a theme switch.
 3. Edit a post: choose the second featured image in the sidebar, or select an Image block and choose its second image in the block settings.
+
+= How to use =
+
+1. **Settings:** go to Settings > Media, section "Light and dark mode images". Under "Regular images are made for", choose "Light mode (the second image is shown in dark mode)" or "Dark mode (the second image is shown in light mode)", then click "Save Changes". The panel and button names below follow this choice; they are given here for the default, light mode.
+2. **Theme switch (optional):** only if your theme has its own light/dark button, fill in "Selector when dark mode is chosen" and "Selector when light mode is chosen", or click one of the "Common selectors". The selector should match the `<html>` or `<body>` element. Leave both empty to follow the visitor's system setting.
+3. **Image block:** in the block editor, select an Image block. In the block settings sidebar, open the panel "Image for dark mode" and click "Choose image". The panel shows both images side by side; a slider compares them, and a note warns when the aspect ratios differ.
+4. **Featured image:** in the block editor, open the Post tab of the sidebar and the panel "Featured image for dark mode", then click "Choose image". In the classic editor, use the meta box of the same name in the sidebar.
+5. **Check the result:** view the post with your system set to light mode and to dark mode. Back under Settings > Media, "Coverage" shows how many featured images and Image blocks of the latest published posts and pages have a second image, and lists posts still without one.
 
 == Frequently Asked Questions ==
 
 = Does the visitor download both images? =
 
-No. Browsers download only the source that matches the current media query. Without a second image nothing changes.
+When the page loads, the browser requests only the image that matches the visitor's color scheme. If the visitor switches the theme's own light/dark toggle, the other image is loaded at that moment. Without a second image nothing changes.
 
 = My theme has a light/dark button. Does the image follow it? =
 
-Yes, if you enter the CSS selectors the theme sets on the page, for example `[data-theme="dark"]` and `[data-theme="light"]`. When neither selector matches, the system setting decides again.
+Yes, if you enter the CSS selectors the theme sets on the `<html>` or `<body>` element, for example `[data-theme="dark"]` and `[data-theme="light"]`. The image then follows the switch right away. A selector that matches a different element is applied with the next change to the page. When neither selector matches, the system setting decides again.
 
 = What happens to existing content when I deactivate the plugin? =
 
-The regular images are shown as before. The block attribute stays in the content and is ignored by WordPress. Uninstalling removes the setting and the stored featured image references; the image files stay in the media library.
+The regular images are shown as before. The block attribute stays in the content and is ignored by WordPress. Uninstalling removes the setting and the stored featured image references, on multisite on every site; the image files stay in the media library.
 
 == Screenshots ==
 
@@ -62,6 +72,12 @@ The regular images are shown as before. The block attribute stays in the content
 3. Settings under Settings > Media: base color scheme and optional selectors for a theme switch.
 
 == Changelog ==
+
+= 0.4.0 =
+* Renamed to LW Light and Dark Mode Images; the slug and text domain are now lw-light-and-dark-mode-images.
+* Theme switches: the image follows any attribute change on `<html>` and `<body>`, for example `data-bs-theme`, and changes on `<body>` are no longer missed.
+* Uninstalling on multisite removes the data of every site.
+* Readme: new "How to use" section and more precise wording.
 
 = 0.3.2 =
 * The radio buttons of "Regular images are made for" stay round on phones.

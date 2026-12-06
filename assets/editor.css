@@ -1,4 +1,4 @@
-/* Light and Dark Mode Images: panels in the block editor sidebar. */
+/* LW Light and Dark Mode Images: panels in the block editor sidebar. */
 .ldmi-compare {
 	display: grid;
 	grid-template-columns: repeat(2, minmax(0, 1fr));

@@ -1,4 +1,4 @@
-# Light and Dark Mode Images
+# LW Light and Dark Mode Images
 
 Give the featured image and Image blocks a second version for the other color scheme. Visitors in dark or light mode see the matching image.
 

@@ -1,5 +1,5 @@
 /**
- * Light and Dark Mode Images: Settings > Media.
+ * LW Light and Dark Mode Images: Settings > Media.
  *
  * Keeps the two example screens in step with the chosen base scheme, checks the
  * selector fields in this browser and inserts example selectors on request.
