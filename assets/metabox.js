@@ -7,6 +7,12 @@
 	var t = window.LDMI_BOX || {};
 	var frame;
 
+	function speak( message ) {
+		if ( message && window.wp && wp.a11y && wp.a11y.speak ) {
+			wp.a11y.speak( message );
+		}
+	}
+
 	$( function () {
 		var box = $( '#ldmi-featured .ldmi-box' );
 		if ( ! box.length ) {
@@ -18,6 +24,7 @@
 		var remove = box.find( '.ldmi-remove' );
 		var pair = box.find( '.ldmi-pair' );
 		var regular = {
+			id: parseInt( pair.attr( 'data-regular' ), 10 ) || 0,
 			src: pair.attr( 'data-regular-src' ) || '',
 			w: parseInt( pair.attr( 'data-regular-w' ), 10 ) || 0,
 			h: parseInt( pair.attr( 'data-regular-h' ), 10 ) || 0
@@ -47,7 +54,12 @@
 				tile( altScheme, img.attr( 'src' ), t.altLabel, t.secondImage )
 			);
 			pair.empty().append( grid );
-			if ( regular.w && regular.h && second.w && second.h ) {
+			if ( regular.id && regular.id === ( parseInt( input.val(), 10 ) || 0 ) ) {
+				pair.append( $( '<p>', { 'class': 'ldmi-pair-ratio is-warning' } ).append(
+					$( '<span>', { 'class': 'dashicons dashicons-warning', 'aria-hidden': 'true' } ),
+					$( '<span>', { text: t.sameImage || '' } )
+				) );
+			} else if ( regular.w && regular.h && second.w && second.h ) {
 				var a = regular.w / regular.h;
 				var ok = Math.abs( a - second.w / second.h ) / a <= 0.02;
 				var line = $( '<p>', { 'class': 'ldmi-pair-ratio ' + ( ok ? 'is-ok' : 'is-warning' ) } );
@@ -65,7 +77,7 @@
 			new window.MutationObserver( function () {
 				var thumb = $( '#postimagediv .inside img' ).first();
 				var id = parseInt( $( '#_thumbnail_id' ).val(), 10 ) || 0;
-				regular = { src: id > 0 && thumb.length ? thumb.attr( 'src' ) : '', w: 0, h: 0 };
+				regular = { id: id > 0 ? id : 0, src: id > 0 && thumb.length ? thumb.attr( 'src' ) : '', w: 0, h: 0 };
 				// Only a frame that already exists is read; creating one here would load the media library.
 				if ( id > 0 && window.wp && wp.media && wp.media.featuredImage && wp.media.featuredImage._frame ) {
 					var sel = wp.media.featuredImage._frame.state().get( 'selection' );
@@ -92,6 +104,7 @@
 					choose.text( t.replace );
 					remove.prop( 'hidden', false );
 					drawPair();
+					speak( t.chosen );
 				} );
 			}
 			frame.open();
@@ -104,6 +117,9 @@
 			choose.text( t.choose );
 			remove.prop( 'hidden', true );
 			drawPair();
+			// The button just pressed is now hidden: keep the keyboard focus in the box.
+			choose.trigger( 'focus' );
+			speak( t.removed );
 		} );
 
 		drawPair();

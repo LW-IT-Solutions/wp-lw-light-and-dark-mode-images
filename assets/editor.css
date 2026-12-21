@@ -146,7 +146,7 @@
 	border-radius: 3px;
 	background: rgba(0, 0, 0, 0.6);
 	color: #fff;
-	font-size: 10px;
+	font-size: 11px;
 	line-height: 16px;
 }
 
@@ -173,4 +173,26 @@
 .ldmi-wipe-range:focus-visible {
 	outline: 2px solid var(--wp-admin-theme-color, #3858e9);
 	outline-offset: 2px;
+}
+
+/* 0.5.0: notes in the panels. */
+.ldmi-note {
+	margin: 0 0 12px;
+	padding: 8px 10px;
+	border-inline-start: 4px solid #72aee6;
+	background: #f0f6fc;
+	color: #1e1e1e;
+	font-size: 12px;
+}
+
+@media (forced-colors: active) {
+	.ldmi-wipe-handle,
+	.ldmi-wipe-handle::after {
+		background: Highlight;
+	}
+
+	.ldmi-tile,
+	.ldmi-note {
+		border: 1px solid CanvasText;
+	}
 }

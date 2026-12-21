@@ -58,7 +58,20 @@
 		}
 		// Content loaded later (infinite scroll, page transitions). A second
 		// observer, because observing the same node again replaces its options.
-		var content = new MutationObserver( schedule );
+		// It reacts only when an added element brings one of our sources, so
+		// pages that change their DOM often do not run apply() each time.
+		var content = new MutationObserver( function ( records ) {
+			for ( var r = 0; r < records.length; r++ ) {
+				var added = records[ r ].addedNodes;
+				for ( var n = 0; n < added.length; n++ ) {
+					var node = added[ n ];
+					if ( node.nodeType === 1 && ( node.matches( 'source[data-ldmi-media]' ) || node.querySelector( 'source[data-ldmi-media]' ) ) ) {
+						schedule();
+						return;
+					}
+				}
+			}
+		} );
 		content.observe( document.body || document.documentElement, { childList: true, subtree: true } );
 	}
 }() );

@@ -114,6 +114,7 @@ class LDMI_Settings {
 				'invalid' => __( 'This is not a valid CSS selector. The theme switch is ignored until it is fixed.', 'lw-light-and-dark-mode-images' ),
 				/* translators: %s: CSS selector. */
 				'add'     => __( 'Add %s', 'lw-light-and-dark-mode-images' ),
+				'tooLong' => __( 'Not added: together the selectors would be longer than 200 characters.', 'lw-light-and-dark-mode-images' ),
 				'base'    => self::get()['base'],
 				'sees'    => array(
 					'light' => array(
@@ -133,17 +134,14 @@ class LDMI_Settings {
 	 * Which of the latest published posts carry a second image: featured images and Image blocks,
 	 * the posts that still lack one, and one real pair for the preview. Read only.
 	 *
-	 * @return array{featured: int, featured_alt: int, blocks: int, blocks_alt: int, posts: int, missing: array, pair: array|null}
+	 * @return array{featured: int, featured_alt: int, blocks: int, blocks_alt: int, posts: int, missing: array, missing_more: int, pair: array|null}
 	 */
 	private static function inventory() {
-		$types = array_values(
-			array_filter(
-				get_post_types_by_support( 'thumbnail' ),
-				function ( $type ) {
-					return 'attachment' !== $type && 0 !== strpos( $type, 'attachment:' ) && post_type_exists( $type );
-				}
-			)
-		);
+		static $cache = null;
+		if ( null !== $cache ) {
+			return $cache;
+		}
+		$types = LDMI_Output::post_types();
 		$out   = array(
 			'featured'     => 0,
 			'featured_alt' => 0,
@@ -151,9 +149,11 @@ class LDMI_Settings {
 			'blocks_alt'   => 0,
 			'posts'        => 0,
 			'missing'      => array(),
+			'missing_more' => 0,
 			'pair'         => null,
 		);
 		if ( ! $types ) {
+			$cache = $out;
 			return $out;
 		}
 		$query = new WP_Query(
@@ -198,7 +198,11 @@ class LDMI_Settings {
 				}
 			}
 			$featured_missing = $thumb && ! LDMI_Output::is_image( $alt );
-			if ( ( $featured_missing || $no_alt ) && count( $out['missing'] ) < 8 && current_user_can( 'edit_post', $post->ID ) ) {
+			if ( ( $featured_missing || $no_alt ) && current_user_can( 'edit_post', $post->ID ) ) {
+				if ( count( $out['missing'] ) >= 8 ) {
+					++$out['missing_more'];
+					continue;
+				}
 				$out['missing'][] = array(
 					'id'       => $post->ID,
 					'thumb'    => $thumb ? $thumb : ( $images && $images[0][0] ? $images[0][0] : 0 ),
@@ -207,6 +211,7 @@ class LDMI_Settings {
 				);
 			}
 		}
+		$cache = $out;
 		return $out;
 	}
 
@@ -241,11 +246,11 @@ class LDMI_Settings {
 		$pct = $total ? (int) round( $part / $total * 100 ) : 0;
 		printf(
 			'<div class="ldmi-cover-item%1$s"><span class="ldmi-cover-ring" style="%2$s" aria-hidden="true"><span>%3$s</span></span><span class="ldmi-cover-text"><strong>%4$s</strong> %5$s</span></div>',
-			$total && $part === $total ? ' is-complete' : '',
+			esc_attr( $total && $part === $total ? ' is-complete' : '' ),
 			esc_attr( '--ldmi-share:' . $pct . '%' ),
 			esc_html( $total ? number_format_i18n( $pct ) . '%' : '–' ),
-			/* translators: 1: images with a second image, 2: all images. */
-			esc_html( sprintf( __( '%1$d of %2$d', 'lw-light-and-dark-mode-images' ), $part, $total ) ),
+			/* translators: 1: images with a second image, 2: all images; both already formatted as numbers. */
+			esc_html( sprintf( __( '%1$s of %2$s', 'lw-light-and-dark-mode-images' ), number_format_i18n( $part ), number_format_i18n( $total ) ) ),
 			esc_html( $label )
 		);
 	}
@@ -261,8 +266,9 @@ class LDMI_Settings {
 		// Images of a real pair for the preview: the regular one in the base scheme, the second in the other.
 		$photos = array();
 		if ( $inv['pair'] ) {
-			$photos[ $s['base'] ]                              = wp_get_attachment_image_url( $inv['pair'][0], 'medium' );
-			$photos[ 'dark' === $s['base'] ? 'light' : 'dark' ] = wp_get_attachment_image_url( $inv['pair'][1], 'medium' );
+			$other                = 'dark' === $s['base'] ? 'light' : 'dark';
+			$photos[ $s['base'] ] = wp_get_attachment_image_url( $inv['pair'][0], 'medium' );
+			$photos[ $other ]     = wp_get_attachment_image_url( $inv['pair'][1], 'medium' );
 		}
 		echo '<div class="ldmi-intro" id="ldmi-settings">';
 		echo '<p>' . esc_html__( 'Each post and each Image block can carry a second image for the other color scheme. Visitors whose system or browser is set to that scheme see the second image; everyone else sees the regular one.', 'lw-light-and-dark-mode-images' ) . '</p>';
@@ -294,8 +300,9 @@ class LDMI_Settings {
 		echo '</div>';
 		echo '<p class="ldmi-preview-status" aria-live="polite"></p>';
 		if ( $inv['pair'] ) {
-			/* translators: %s: post title. */
-			echo '<p class="ldmi-demo-source">' . esc_html( sprintf( __( 'Images from: %s', 'lw-light-and-dark-mode-images' ), get_the_title( $inv['pair'][2] ) ) ) . '</p>';
+			$link = '<a href="' . esc_url( (string) get_permalink( $inv['pair'][2] ) ) . '">' . esc_html( get_the_title( $inv['pair'][2] ) ) . '</a>';
+			/* translators: %s: post title, linked to the post. */
+			echo '<p class="ldmi-demo-source">' . wp_kses( sprintf( esc_html__( 'Images from: %s', 'lw-light-and-dark-mode-images' ), $link ), array( 'a' => array( 'href' => array() ) ) ) . '</p>';
 		}
 
 		echo '<div class="ldmi-cover">';
@@ -332,6 +339,10 @@ class LDMI_Settings {
 					echo '</span></span></li>';
 				}
 				echo '</ul>';
+				if ( $inv['missing_more'] ) {
+					/* translators: %s: number of further posts, already formatted. */
+					echo '<p class="ldmi-cover-note">' . esc_html( sprintf( _n( 'And %s more post or page.', 'And %s more posts and pages.', $inv['missing_more'], 'lw-light-and-dark-mode-images' ), number_format_i18n( $inv['missing_more'] ) ) ) . '</p>';
+				}
 			} else {
 				echo '<p class="ldmi-cover-done"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="11" fill="#00a32a"/><path d="M7 12.5l3.2 3.2L17 9" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>' . esc_html__( 'Every featured image and Image block in these posts has a second image.', 'lw-light-and-dark-mode-images' ) . '</p>';
 			}
@@ -342,8 +353,10 @@ class LDMI_Settings {
 
 	/** Field: scheme of the regular images. */
 	public static function field_base() {
-		$s = self::get();
-		echo '<fieldset class="ldmi-base"><legend class="screen-reader-text">' . esc_html__( 'Regular images are made for', 'lw-light-and-dark-mode-images' ) . '</legend>';
+		$s      = self::get();
+		$inv    = self::inventory();
+		$second = $inv['featured_alt'] + $inv['blocks_alt'];
+		printf( '<fieldset class="ldmi-base" data-saved="%1$s"><legend class="screen-reader-text">%2$s</legend>', esc_attr( $s['base'] ), esc_html__( 'Regular images are made for', 'lw-light-and-dark-mode-images' ) );
 		foreach ( array(
 			'light' => __( 'Light mode (the second image is shown in dark mode)', 'lw-light-and-dark-mode-images' ),
 			'dark'  => __( 'Dark mode (the second image is shown in light mode)', 'lw-light-and-dark-mode-images' ),
@@ -357,18 +370,37 @@ class LDMI_Settings {
 			);
 		}
 		echo '</fieldset>';
+		if ( $second ) {
+			$warn = array(
+				/* translators: %s: number of second images, already formatted. */
+				'dark'  => _n( 'In the latest posts, %s second image is already set. After saving, it is shown to visitors in light mode instead of dark mode.', 'In the latest posts, %s second images are already set. After saving, they are shown to visitors in light mode instead of dark mode.', $second, 'lw-light-and-dark-mode-images' ),
+				/* translators: %s: number of second images, already formatted. */
+				'light' => _n( 'In the latest posts, %s second image is already set. After saving, it is shown to visitors in dark mode instead of light mode.', 'In the latest posts, %s second images are already set. After saving, they are shown to visitors in dark mode instead of light mode.', $second, 'lw-light-and-dark-mode-images' ),
+			);
+			foreach ( $warn as $base => $text ) {
+				printf(
+					'<div class="notice notice-warning inline ldmi-base-warning" data-base="%1$s" hidden><p>%2$s</p></div>',
+					esc_attr( $base ),
+					esc_html( sprintf( $text, number_format_i18n( $second ) ) )
+				);
+			}
+		}
+		printf(
+			'<p class="ldmi-switch-toggle" hidden><button type="button" class="button-link" aria-expanded="false" aria-controls="ldmi_dark_selector ldmi_light_selector">%s</button></p>',
+			esc_html__( 'Set up selectors for the theme’s own light/dark switch', 'lw-light-and-dark-mode-images' )
+		);
 	}
 
 	/** Field: selector for a chosen dark mode. */
 	public static function field_dark() {
-		self::selector_field( 'dark_selector', 'html.dark, [data-theme="dark"]', array( 'html.dark', '[data-theme="dark"]', 'body.dark-mode', '.is-dark-theme' ) );
-		echo '<p class="description">' . esc_html__( 'Only needed if the theme has its own light/dark switch. Enter the CSS selector that matches while the visitor has chosen dark mode. Leave empty to follow the system setting only.', 'lw-light-and-dark-mode-images' ) . '</p>';
+		self::selector_field( 'dark_selector', 'html.dark, [data-theme="dark"]', array( 'html.dark', '[data-theme="dark"]', '[data-bs-theme="dark"]', 'body.dark-mode', '.is-dark-theme' ) );
+		echo '<p class="description" id="ldmi_dark_selector_desc">' . esc_html__( 'Only needed if the theme has its own light/dark switch. Enter the CSS selector that matches while the visitor has chosen dark mode. Leave empty to follow the system setting only.', 'lw-light-and-dark-mode-images' ) . '</p>';
 	}
 
 	/** Field: selector for a chosen light mode. */
 	public static function field_light() {
-		self::selector_field( 'light_selector', 'html.light, [data-theme="light"]', array( 'html.light', '[data-theme="light"]', 'body.light-mode', '.is-light-theme' ) );
-		echo '<p class="description">' . esc_html__( 'The matching selector for a chosen light mode. When neither selector matches, the system setting decides.', 'lw-light-and-dark-mode-images' ) . '</p>';
+		self::selector_field( 'light_selector', 'html.light, [data-theme="light"]', array( 'html.light', '[data-theme="light"]', '[data-bs-theme="light"]', 'body.light-mode', '.is-light-theme' ) );
+		echo '<p class="description" id="ldmi_light_selector_desc">' . esc_html__( 'The matching selector for a chosen light mode. When neither selector matches, the system setting decides.', 'lw-light-and-dark-mode-images' ) . '</p>';
 	}
 
 	/**
@@ -381,7 +413,7 @@ class LDMI_Settings {
 	private static function selector_field( $key, $placeholder, $examples ) {
 		$s = self::get();
 		printf(
-			'<input type="text" class="regular-text code ldmi-selector" id="ldmi_%1$s" name="%2$s[%1$s]" value="%3$s" placeholder="%4$s" maxlength="200" aria-describedby="ldmi_%1$s_check">',
+			'<input type="text" class="regular-text code ldmi-selector" id="ldmi_%1$s" name="%2$s[%1$s]" value="%3$s" placeholder="%4$s" maxlength="200" spellcheck="false" autocomplete="off" aria-describedby="ldmi_%1$s_check ldmi_%1$s_desc">',
 			esc_attr( $key ),
 			esc_attr( self::OPTION ),
 			esc_attr( $s[ $key ] ),

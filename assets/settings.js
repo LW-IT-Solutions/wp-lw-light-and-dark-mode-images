@@ -19,8 +19,19 @@
 		return checked ? checked.value : shownBase;
 	}
 
+	/* Changing the base scheme after second images were set swaps the mode in which they are shown: say so. */
+	function updateWarning() {
+		var set = document.querySelector( '.ldmi-base' );
+		var saved = set ? set.getAttribute( 'data-saved' ) : '';
+		var now = base();
+		document.querySelectorAll( '.ldmi-base-warning' ).forEach( function ( box ) {
+			box.hidden = ! ( now !== saved && box.getAttribute( 'data-base' ) === now );
+		} );
+	}
+
 	function updateDemo() {
 		var now = base();
+		updateWarning();
 		document.querySelectorAll( '.ldmi-demo-screen' ).forEach( function ( screen ) {
 			var which = screen.querySelector( '.ldmi-demo-which' );
 			if ( which ) {
@@ -115,8 +126,8 @@
 		window.requestAnimationFrame( step );
 	}() );
 
-	function check( input ) {
-		var out = document.getElementById( input.getAttribute( 'aria-describedby' ) );
+	function check( input, message ) {
+		var out = document.getElementById( input.id + '_check' );
 		if ( ! out ) {
 			return;
 		}
@@ -129,8 +140,8 @@
 				ok = false;
 			}
 		}
-		out.className = 'ldmi-check' + ( value ? ( ok ? ' is-valid' : ' is-invalid' ) : '' );
-		out.textContent = value ? ( ok ? t.valid : t.invalid ) : '';
+		out.className = 'ldmi-check' + ( message ? ' is-invalid' : ( value ? ( ok ? ' is-valid' : ' is-invalid' ) : '' ) );
+		out.textContent = message || ( value ? ( ok ? t.valid : t.invalid ) : '' );
 		if ( ok ) {
 			input.removeAttribute( 'aria-invalid' );
 		} else {
@@ -141,6 +152,7 @@
 	document.querySelectorAll( '.ldmi-base input' ).forEach( function ( radio ) {
 		radio.addEventListener( 'change', updateDemo );
 	} );
+	updateWarning();
 
 	document.querySelectorAll( '.ldmi-selector' ).forEach( function ( input ) {
 		input.addEventListener( 'input', function () {
@@ -148,6 +160,40 @@
 		} );
 		check( input );
 	} );
+
+	/*
+	 * The two selector rows matter only for themes with their own light/dark switch. While both are empty they
+	 * are folded away behind a button; without JavaScript they stay visible.
+	 */
+	( function () {
+		var toggle = document.querySelector( '.ldmi-switch-toggle' );
+		var inputs = [ document.getElementById( 'ldmi_dark_selector' ), document.getElementById( 'ldmi_light_selector' ) ];
+		if ( ! toggle || ! inputs[ 0 ] || ! inputs[ 1 ] ) {
+			return;
+		}
+		var rows = inputs.map( function ( input ) {
+			return input.closest( 'tr' );
+		} );
+		if ( ! rows[ 0 ] || ! rows[ 1 ] || inputs[ 0 ].value.trim() || inputs[ 1 ].value.trim() || window.location.hash === '#ldmi_dark_selector' ) {
+			return;
+		}
+		var button = toggle.querySelector( 'button' );
+		function show( open ) {
+			rows.forEach( function ( row ) {
+				row.hidden = ! open;
+			} );
+			button.setAttribute( 'aria-expanded', open ? 'true' : 'false' );
+		}
+		show( false );
+		toggle.hidden = false;
+		button.addEventListener( 'click', function () {
+			var open = button.getAttribute( 'aria-expanded' ) !== 'true';
+			show( open );
+			if ( open ) {
+				inputs[ 0 ].focus();
+			}
+		} );
+	}() );
 
 	document.querySelectorAll( '.ldmi-examples' ).forEach( function ( box ) {
 		box.hidden = false;
@@ -165,11 +211,17 @@
 			var parts = input.value.split( ',' ).map( function ( part ) {
 				return part.trim();
 			} ).filter( Boolean );
+			var message = '';
 			if ( parts.indexOf( value ) === -1 ) {
-				parts.push( value );
+				// Never cut a selector in half: the field holds at most 200 characters.
+				if ( parts.concat( [ value ] ).join( ', ' ).length > 200 ) {
+					message = t.tooLong || '';
+				} else {
+					parts.push( value );
+				}
 			}
-			input.value = parts.join( ', ' ).slice( 0, 200 );
-			check( input );
+			input.value = parts.join( ', ' );
+			check( input, message );
 			input.focus();
 		} );
 	} );

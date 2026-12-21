@@ -65,6 +65,10 @@ class LDMI_Editor {
 			'wipeLabel'     => __( 'Compare: move the slider to wipe between the two images', 'lw-light-and-dark-mode-images' ),
 			/* translators: %d: share of the second image in per cent. */
 			'wipeValue'     => __( '%d %% second image', 'lw-light-and-dark-mode-images' ),
+			'sameImage'     => __( 'The second image is the same file as the regular image, so visitors see no difference. Choose a different image.', 'lw-light-and-dark-mode-images' ),
+			'noFeatured'    => __( 'This post has no featured image yet. The second image is shown once a featured image is set.', 'lw-light-and-dark-mode-images' ),
+			'chosen'        => __( 'Second image chosen.', 'lw-light-and-dark-mode-images' ),
+			'removed'       => __( 'Second image removed.', 'lw-light-and-dark-mode-images' ),
 		);
 	}
 
@@ -74,7 +78,7 @@ class LDMI_Editor {
 		wp_enqueue_script(
 			'ldmi-editor',
 			plugins_url( 'assets/editor.js', LDMI_FILE ),
-			array( 'wp-block-editor', 'wp-components', 'wp-compose', 'wp-core-data', 'wp-data', 'wp-element', 'wp-hooks', 'wp-plugins' ),
+			array( 'wp-a11y', 'wp-block-editor', 'wp-components', 'wp-compose', 'wp-core-data', 'wp-data', 'wp-element', 'wp-hooks', 'wp-plugins' ),
 			LDMI_VERSION,
 			true
 		);
@@ -84,20 +88,22 @@ class LDMI_Editor {
 			array_merge(
 				self::labels(),
 				array(
-					'metaKey'   => LDMI_Output::META,
-					'postTypes' => array_values( get_post_types_by_support( 'thumbnail' ) ),
+					'metaKey'    => LDMI_Output::META,
+					'postTypes'  => LDMI_Output::post_types(),
+					'contentTab' => is_wp_version_compatible( '7.1' ),
 				)
 			)
 		);
 	}
 
 	/**
-	 * Meta box for the classic editor. The block editor uses the document panel from editor.js instead.
+	 * Meta box for the classic editor. The block editor uses the document panel from editor.js instead, except for
+	 * post types without custom fields: their meta is not in the REST API, so the meta box is shown there as well.
 	 *
 	 * @param string $post_type Current post type.
 	 */
 	public static function add_meta_box( $post_type ) {
-		if ( ! post_type_supports( $post_type, 'thumbnail' ) ) {
+		if ( ! in_array( $post_type, LDMI_Output::post_types(), true ) ) {
 			return;
 		}
 		$labels = self::labels();
@@ -108,7 +114,7 @@ class LDMI_Editor {
 			$post_type,
 			'side',
 			'low',
-			array( '__back_compat_meta_box' => true )
+			array( '__back_compat_meta_box' => post_type_supports( $post_type, 'custom-fields' ) )
 		);
 	}
 
@@ -139,7 +145,7 @@ class LDMI_Editor {
 			(int) $sd[0],
 			(int) $sd[1]
 		);
-		echo '<div class="ldmi-preview">';
+		printf( '<div class="ldmi-preview is-%s">', esc_attr( LDMI_Settings::alt_scheme() ) );
 		if ( LDMI_Output::is_image( $id ) ) {
 			echo wp_kses_post( wp_get_attachment_image( $id, 'medium', false, array( 'class' => 'ldmi-preview-image' ) ) );
 		}
@@ -168,7 +174,7 @@ class LDMI_Editor {
 		if ( ( defined( 'DOING_AUTOSAVE' ) && DOING_AUTOSAVE ) || wp_is_post_revision( $post_id ) || ! current_user_can( 'edit_post', $post_id ) ) {
 			return;
 		}
-		if ( ! post_type_supports( $post->post_type, 'thumbnail' ) ) {
+		if ( ! in_array( $post->post_type, LDMI_Output::post_types(), true ) ) {
 			return;
 		}
 		$id = isset( $_POST['ldmi_alt_image_id'] ) ? absint( wp_unslash( $_POST['ldmi_alt_image_id'] ) ) : 0;
@@ -189,18 +195,17 @@ class LDMI_Editor {
 			return;
 		}
 		$screen = get_current_screen();
-		if ( ! $screen || $screen->is_block_editor() || ! post_type_supports( $screen->post_type, 'thumbnail' ) ) {
+		if ( ! $screen || ! in_array( $screen->post_type, LDMI_Output::post_types(), true ) ) {
+			return;
+		}
+		// In the block editor the meta box is only used for post types without custom fields.
+		if ( $screen->is_block_editor() && post_type_supports( $screen->post_type, 'custom-fields' ) ) {
 			return;
 		}
 		wp_enqueue_media();
-		// Style handle without a file, only for the preview image rule below.
-		wp_register_style( 'ldmi-metabox', false, array(), LDMI_VERSION );
-		wp_enqueue_style( 'ldmi-metabox' );
 		// The preview sits on a background of the scheme it is made for, so a dark image is judged on dark.
-		$swatch = 'dark' === LDMI_Settings::alt_scheme() ? '#111827' : '#f8fafc';
-		wp_add_inline_style( 'ldmi-metabox', '#ldmi-featured .ldmi-preview-image{max-width:100%;height:auto;display:block}#ldmi-featured .ldmi-preview:not(:empty){margin-bottom:8px;padding:6px;border:1px solid #c3c4c7;border-radius:4px;background:' . $swatch . '}' );
 		wp_enqueue_style( 'ldmi-metabox-pair', plugins_url( 'assets/metabox.css', LDMI_FILE ), array(), LDMI_VERSION );
-		wp_enqueue_script( 'ldmi-metabox', plugins_url( 'assets/metabox.js', LDMI_FILE ), array( 'jquery' ), LDMI_VERSION, true );
+		wp_enqueue_script( 'ldmi-metabox', plugins_url( 'assets/metabox.js', LDMI_FILE ), array( 'jquery', 'wp-a11y' ), LDMI_VERSION, true );
 		wp_localize_script( 'ldmi-metabox', 'LDMI_BOX', self::labels() );
 	}
 }

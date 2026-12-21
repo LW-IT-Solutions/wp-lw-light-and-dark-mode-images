@@ -71,7 +71,7 @@
 
 .ldmi-pair-ratio.is-warning {
 	padding: 6px 8px;
-	border-left: 4px solid #dba617;
+	border-inline-start: 4px solid #dba617;
 	background: #fcf9e8;
 	color: #1d2327;
 }
@@ -84,5 +84,31 @@
 }
 
 .ldmi-box .ldmi-remove {
-	margin-left: 8px;
+	margin-inline-start: 8px;
+}
+
+/* 0.5.0: the preview of the second image on a background of its scheme (was an inline style). */
+#ldmi-featured .ldmi-preview-image {
+	display: block;
+	max-width: 100%;
+	height: auto;
+}
+
+#ldmi-featured .ldmi-preview:not(:empty) {
+	margin-bottom: 8px;
+	padding: 6px;
+	border: 1px solid #c3c4c7;
+	border-radius: 4px;
+	background: #f8fafc;
+}
+
+#ldmi-featured .ldmi-preview.is-dark:not(:empty) {
+	background: #111827;
+}
+
+@media (forced-colors: active) {
+	.ldmi-pair-tile,
+	.ldmi-pair-ratio.is-warning {
+		border: 1px solid CanvasText;
+	}
 }

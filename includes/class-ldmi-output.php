@@ -18,14 +18,42 @@ class LDMI_Output {
 
 	/** Hook into WordPress. */
 	public static function init() {
-		add_action( 'init', array( __CLASS__, 'register_meta' ) );
+		// Late, so post types that other plugins register on init are included.
+		add_action( 'init', array( __CLASS__, 'register_meta' ), 99 );
 		add_filter( 'post_thumbnail_html', array( __CLASS__, 'featured_image' ), 20, 5 );
 		add_filter( 'render_block_core/image', array( __CLASS__, 'image_block' ), 20, 2 );
 	}
 
+	/**
+	 * Post types that can carry a second featured image: those with featured image support, without attachments.
+	 *
+	 * @return string[]
+	 */
+	public static function post_types() {
+		return array_values(
+			array_filter(
+				get_post_types_by_support( 'thumbnail' ),
+				function ( $type ) {
+					return 'attachment' !== $type && 0 !== strpos( $type, 'attachment:' ) && post_type_exists( $type );
+				}
+			)
+		);
+	}
+
+	/**
+	 * Keep only IDs of image attachments; anything else is stored as 0.
+	 *
+	 * @param mixed $value Submitted ID.
+	 * @return int
+	 */
+	public static function sanitize_id( $value ) {
+		$id = absint( $value );
+		return self::is_image( $id ) ? $id : 0;
+	}
+
 	/** Post meta for the second featured image, editable through the REST API. */
 	public static function register_meta() {
-		foreach ( get_post_types_by_support( 'thumbnail' ) as $type ) {
+		foreach ( self::post_types() as $type ) {
 			register_post_meta(
 				$type,
 				self::META,
@@ -34,7 +62,7 @@ class LDMI_Output {
 					'single'            => true,
 					'default'           => 0,
 					'show_in_rest'      => true,
-					'sanitize_callback' => 'absint',
+					'sanitize_callback' => array( __CLASS__, 'sanitize_id' ),
 					'auth_callback'     => function ( $allowed, $meta_key, $post_id ) {
 						return current_user_can( 'edit_post', $post_id );
 					},
@@ -66,11 +94,14 @@ class LDMI_Output {
 	 * The <source> element for the second image.
 	 *
 	 * @param int    $id    Attachment ID of the second image.
-	 * @param string $size  Image size.
+	 * @param string|int[] $size Image size name or [width, height].
 	 * @param string $sizes Value of the sizes attribute of the regular image, if any.
 	 * @return string Empty if the attachment cannot be used.
 	 */
 	public static function source_tag( $id, $size, $sizes = '' ) {
+		if ( ! is_string( $size ) && ! ( is_array( $size ) && 2 === count( $size ) ) ) {
+			$size = 'full';
+		}
 		$src = wp_get_attachment_image_src( $id, $size );
 		if ( ! $src ) {
 			return '';
@@ -93,14 +124,27 @@ class LDMI_Output {
 	}
 
 	/**
-	 * Put the first <img> of an HTML fragment into a <picture> with the given source.
+	 * Put the first <img> of an HTML fragment into a <picture> with the given source. When another plugin has
+	 * already wrapped the image in a <picture> (for example for WebP), the source is added as its first child, so
+	 * it is checked before the other sources.
 	 *
 	 * @param string $html   Markup with one image.
 	 * @param string $source The <source> element.
 	 * @return string
 	 */
 	public static function wrap( $html, $source ) {
-		if ( '' === $source || false !== stripos( $html, '<picture' ) ) {
+		if ( '' === $source || false !== strpos( $html, 'data-ldmi-media=' ) ) {
+			return $html;
+		}
+		$pictures = preg_match_all( '/<picture\b[^>]*>/i', $html, $open );
+		if ( $pictures ) {
+			// Only the simple case: exactly one <picture> that holds the image. Anything else stays unchanged.
+			if ( 1 !== $pictures || ! preg_match( '/<picture\b[^>]*>(?:(?!<\/picture>).)*<img\b/is', $html ) ) {
+				return $html;
+			}
+			$pos  = stripos( $html, $open[0][0] ) + strlen( $open[0][0] );
+			$html = substr( $html, 0, $pos ) . $source . substr( $html, $pos );
+			self::toggle_script();
 			return $html;
 		}
 		$count = 0;
@@ -149,7 +193,11 @@ class LDMI_Output {
 		if ( ! self::is_image( $alt ) || $alt === (int) $thumbnail_id ) {
 			return $html;
 		}
-		$size = is_string( $size ) && '' !== $size ? $size : 'post-thumbnail';
+		if ( is_array( $size ) ) {
+			$size = 2 === count( $size ) ? array_map( 'intval', array_values( $size ) ) : 'post-thumbnail';
+		} elseif ( ! is_string( $size ) || '' === $size ) {
+			$size = 'post-thumbnail';
+		}
 		return self::wrap( $html, self::source_tag( $alt, $size, self::img_sizes( $html ) ) );
 	}
 
@@ -163,7 +211,8 @@ class LDMI_Output {
 	public static function image_block( $content, $block ) {
 		$attrs = isset( $block['attrs'] ) && is_array( $block['attrs'] ) ? $block['attrs'] : array();
 		$alt   = isset( $attrs['ldmiAltId'] ) ? (int) $attrs['ldmiAltId'] : 0;
-		if ( ! self::is_image( $alt ) ) {
+		$id    = isset( $attrs['id'] ) ? (int) $attrs['id'] : 0;
+		if ( ! self::is_image( $alt ) || $alt === $id ) {
 			return $content;
 		}
 		$size = isset( $attrs['sizeSlug'] ) && is_string( $attrs['sizeSlug'] ) ? $attrs['sizeSlug'] : 'full';

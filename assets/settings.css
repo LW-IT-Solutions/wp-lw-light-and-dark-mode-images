@@ -89,7 +89,7 @@
 
 .ldmi-demo-which {
 	display: inline-block;
-	margin-left: 4px;
+	margin-inline-start: 4px;
 	padding: 0 8px;
 	border-radius: 999px;
 	background: rgba(37, 99, 235, 0.12);
@@ -528,5 +528,57 @@
 
 	.ldmi-cover-done svg {
 		animation: none;
+	}
+}
+
+/* 0.5.0: warning when the base scheme changes, folded theme switch rows, high contrast. */
+.ldmi-base-warning.notice.inline {
+	max-width: 760px;
+	margin: 10px 0 0;
+}
+
+.ldmi-base-warning[hidden],
+.ldmi-switch-toggle[hidden] {
+	display: none;
+}
+
+.ldmi-switch-toggle {
+	margin: 12px 0 0;
+}
+
+.ldmi-switch-toggle .button-link {
+	min-height: 24px;
+	text-decoration: underline;
+}
+
+.ldmi-switch-toggle .button-link::before {
+	content: "+";
+	display: inline-block;
+	width: 1em;
+	font-weight: 600;
+	text-decoration: none;
+}
+
+.ldmi-switch-toggle .button-link[aria-expanded="true"]::before {
+	content: "\2212";
+}
+
+@media (forced-colors: active) {
+	.ldmi-preview-mode[aria-pressed="true"] {
+		outline: 2px solid Highlight;
+		outline-offset: -2px;
+	}
+
+	.ldmi-base-option:has(input:checked),
+	.ldmi-demo-screen.is-active {
+		outline: 3px solid Highlight;
+	}
+
+	.ldmi-cover-ring {
+		border: 2px solid CanvasText;
+	}
+
+	.ldmi-cover-ring::before {
+		background: Canvas;
 	}
 }
