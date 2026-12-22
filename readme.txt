@@ -30,7 +30,7 @@ Posts without a second image are output unchanged.
 * Featured images printed through `the_post_thumbnail()` or the Post Featured Image block, and Image blocks (`core/image`), also the Image blocks inside a Gallery block. Cover and Media & Text blocks, background images and images in classic content are not changed.
 * Every post type with featured images is supported. If a post type has no custom fields support, the block editor shows the "Featured image for dark mode" box in the sidebar instead of the panel.
 * The second image should have the same aspect ratio as the regular one; the `<img>` keeps its own width and height attributes.
-* The Image block lightbox (Expand on click) enlarges the regular image.
+* The Image block lightbox (Enlarge on click) enlarges the regular image.
 * Both versions are in the same HTML, so page caches need no special handling.
 * If the visitor uses the theme's own light/dark toggle after the page has loaded, the browser loads the other image at that moment.
 
@@ -72,7 +72,7 @@ They keep their place but are now shown in the other mode. The settings screen w
 
 = What happens to existing content when I deactivate the plugin? =
 
-The regular images are shown as before. The block attribute stays in the content and is ignored by WordPress. Uninstalling removes the setting and the stored featured image references, on multisite on every site; the image files stay in the media library.
+The regular images are shown as before. The block attribute stays in the content and is ignored by WordPress. Uninstalling removes the setting and the stored references to second featured images, on multisite on every site; the image files stay in the media library.
 
 == Upgrade Notice ==
 
@@ -83,7 +83,7 @@ Toolbar button and clearer notes in the editors, support for late or custom post
 
 1. The Image block: the second image for dark mode in the Content tab of the block settings, with the moon button in the block toolbar.
 2. The same post with the system set to light mode and to dark mode: the browser picks the matching image.
-3. Settings under Settings > Media: preview, coverage of the latest posts, base color scheme and the expandable selectors for a theme's own light/dark switch.
+3. The section under Settings > Media: preview, coverage of the latest posts, base color scheme and the expandable selectors for a theme's own light/dark switch.
 
 == Changelog ==
 
@@ -111,7 +111,7 @@ Toolbar button and clearer notes in the editors, support for late or custom post
 * Coverage shares are written as "50%" without a space, also while they count up.
 
 = 0.3.1 =
-* Settings > Media: in "Preview as" the screen that is not shown keeps its contrast; it is only slightly smaller and less colourful instead of greyed out.
+* Settings > Media: in "Preview as" the screen that is not shown keeps its contrast; it is only slightly smaller and less colorful instead of grayed out.
 
 = 0.3.0 =
 * Settings > Media: "Preview as" switches the example screens between this device, light and dark mode and names the image a visitor in that mode gets.
