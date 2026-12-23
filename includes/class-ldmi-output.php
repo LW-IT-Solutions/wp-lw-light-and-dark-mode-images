@@ -21,7 +21,7 @@ class LDMI_Output {
 		// Late, so post types that other plugins register on init are included.
 		add_action( 'init', array( __CLASS__, 'register_meta' ), 99 );
 		add_filter( 'post_thumbnail_html', array( __CLASS__, 'featured_image' ), 20, 5 );
-		add_filter( 'render_block_core/image', array( __CLASS__, 'image_block' ), 20, 2 );
+		add_filter( 'render_block_core/image', array( __CLASS__, 'image_block' ), 20, 3 );
 	}
 
 	/**
@@ -114,12 +114,12 @@ class LDMI_Output {
 			$sizes = (string) wp_get_attachment_image_sizes( $id, $size );
 		}
 		return sprintf(
-			'<source data-ldmi-media="%1$s" media="%1$s" srcset="%2$s"%3$s width="%4$d" height="%5$d">',
+			'<source data-ldmi-media="%1$s" media="%1$s" srcset="%2$s"%3$s%4$s>',
 			esc_attr( self::media_query() ),
 			esc_attr( $srcset ),
 			'' !== $sizes ? ' sizes="' . esc_attr( $sizes ) . '"' : '',
-			(int) $src[1],
-			(int) $src[2]
+			// Without a known size (SVG files) no attributes: a width of 0 would make the image invisible.
+			$src[1] && $src[2] ? sprintf( ' width="%1$d" height="%2$d"', (int) $src[1], (int) $src[2] ) : ''
 		);
 	}
 
@@ -130,9 +130,11 @@ class LDMI_Output {
 	 *
 	 * @param string $html   Markup with one image.
 	 * @param string $source The <source> element.
+	 * @param string $style  Inline style of a new <picture>. The default takes the element out of the layout, so
+	 *                       heights and cropping set by themes and blocks apply to the image as without it.
 	 * @return string
 	 */
-	public static function wrap( $html, $source ) {
+	public static function wrap( $html, $source, $style = 'display:contents' ) {
 		if ( '' === $source || false !== strpos( $html, 'data-ldmi-media=' ) ) {
 			return $html;
 		}
@@ -150,8 +152,8 @@ class LDMI_Output {
 		$count = 0;
 		$out   = (string) preg_replace_callback(
 			'/<img\b[^>]*>/i',
-			function ( $m ) use ( $source ) {
-				return '<picture class="ldmi-picture">' . $source . $m[0] . '</picture>';
+			function ( $m ) use ( $source, $style ) {
+				return '<picture class="ldmi-picture"' . ( '' !== $style ? ' style="' . esc_attr( $style ) . '"' : '' ) . '>' . $source . $m[0] . '</picture>';
 			},
 			$html,
 			1,
@@ -204,19 +206,27 @@ class LDMI_Output {
 	/**
 	 * Image block.
 	 *
-	 * @param string $content Rendered block.
-	 * @param array  $block   Parsed block.
+	 * @param string        $content  Rendered block.
+	 * @param array         $block    Parsed block.
+	 * @param WP_Block|null $instance Block instance; its context tells whether a gallery crops its images.
 	 * @return string
 	 */
-	public static function image_block( $content, $block ) {
+	public static function image_block( $content, $block, $instance = null ) {
 		$attrs = isset( $block['attrs'] ) && is_array( $block['attrs'] ) ? $block['attrs'] : array();
 		$alt   = isset( $attrs['ldmiAltId'] ) ? (int) $attrs['ldmiAltId'] : 0;
 		$id    = isset( $attrs['id'] ) ? (int) $attrs['id'] : 0;
 		if ( ! self::is_image( $alt ) || $alt === $id ) {
 			return $content;
 		}
-		$size = isset( $attrs['sizeSlug'] ) && is_string( $attrs['sizeSlug'] ) ? $attrs['sizeSlug'] : 'full';
-		return self::wrap( $content, self::source_tag( $alt, $size, self::img_sizes( $content ) ) );
+		$size  = isset( $attrs['sizeSlug'] ) && is_string( $attrs['sizeSlug'] ) ? $attrs['sizeSlug'] : 'full';
+		$style = 'display:contents';
+		if ( false !== strpos( $content, 'wp-lightbox-container' ) ) {
+			// Older WordPress versions place the enlarge button by the size of the image's parent element, so the
+			// <picture> needs a box: the one WordPress gives a link around the image in a cropped gallery.
+			$cropped = $instance instanceof WP_Block && ! empty( $instance->context['imageCrop'] );
+			$style   = $cropped ? 'display:flex;flex-direction:column;flex:1 0 0%;height:100%' : '';
+		}
+		return self::wrap( $content, self::source_tag( $alt, $size, self::img_sizes( $content ) ), $style );
 	}
 
 	/**

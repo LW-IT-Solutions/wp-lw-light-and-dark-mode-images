@@ -48,6 +48,9 @@
 	}
 
 	apply();
+	// A switch can mark any element, not only <html> or <body>: look again after each click or change.
+	document.addEventListener( 'click', schedule, true );
+	document.addEventListener( 'change', schedule, true );
 	if ( window.MutationObserver ) {
 		// Any attribute of <html> and <body>: theme switches use many names
 		// (class, data-theme, data-bs-theme, data-color-mode …).
